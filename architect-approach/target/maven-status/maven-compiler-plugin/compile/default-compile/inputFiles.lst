@@ -1,0 +1,16 @@
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/InventoryApplication.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/application/ReservarStockUseCase.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/Producto.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/ProductoId.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/ProductoNoEncontradoException.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/ProductoRepository.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/Stock.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/domain/StockAgotadoException.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/config/DataSeeder.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/persistence/ProductoJpaEntity.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/persistence/ProductoJpaRepository.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/persistence/ProductoRepositoryAdapter.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/web/ErrorResponse.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/web/GlobalExceptionHandler.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/web/ProductoController.java
+/home/jojan/proyectos/ai-vs-architect-inventory/architect-approach/src/main/java/com/inventory/infrastructure/web/ProductoResponse.java
