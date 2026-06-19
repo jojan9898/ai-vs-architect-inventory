@@ -24,11 +24,10 @@ public class ProductService {
     }
 
     public Product create(Product product) {
-        product.setId(null);
         return productRepository.save(product);
     }
 
-    @Transactional
+@Transactional
     public Product reserve(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));

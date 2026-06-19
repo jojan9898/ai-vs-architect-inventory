@@ -59,11 +59,11 @@ docker compose up -d --build
 
 # Naive — port 8080
 docker run --rm --network host grafana/k6 run \
-  -e BASE_URL=http://localhost:8080 - < load-tests/stress-test-naive.js
+  -e BASE_URL=http://localhost:8090 - < load-tests/stress-test-naive.js
 
 # Architect — port 8081
 docker run --rm --network host grafana/k6 run \
-  -e BASE_URL=http://localhost:8081 - < load-tests/stress-test-architect.js
+  -e BASE_URL=http://localhost:8091 - < load-tests/stress-test-architect.js
 ```
 
 Check `GET /products/1` (naive) and `GET /productos/00000000-0000-0000-0000-000000000001` (architect) for final stock.
