@@ -91,10 +91,13 @@ Un 409 es información. Un 200 con datos incorrectos es una mentira.
 
 ## Nota de honestidad
 
-Ambas implementaciones fueron generadas por IA (GLM 5.2 vía opencode) en **sesiones separadas**:
+Ambas implementaciones fueron generadas por IA (GLM 5.2 vía opencode) en **sesiones separadas**.
 
-- La sesión naive recibió solo el requerimiento de negocio — sin hints de arquitectura.
-- La sesión arquitecto recibió el mismo requerimiento más un diseño DDD explícito: qué clase es la Raíz del Agregado, qué debe validar el Objeto de Valor, y cómo manejar los conflictos.
+**Limitación de este repo**: al prompt del `ai-default-approach` se le agregó la instrucción explícita `"do NOT add @Version"` para forzar el patrón naive. Eso no es completamente justo — le impedimos a la IA hacer su mejor trabajo.
+
+En proyectos posteriores ([ai-vs-architect-turnos](https://github.com/jojan9898/ai-vs-architect-turnos)) se corrigió el enfoque: la sesión "vibecoder" recibe solo el requerimiento de negocio sin restricciones, con skills habilitadas. La sesión "arquitecto" recibe el diseño DDD explícito. Esa es la comparación honesta.
+
+**Lo que sí vale de este repo**: el resultado final es real — stock 902 vs 0 — y refleja lo que produce el patrón `findById → save` sin bloqueo bajo concurrencia real.
 
 La diferencia no es la capacidad de la IA. Es **qué le pedís que construya** — y saber qué pedir requiere entender el modelo de dominio primero.
 
