@@ -1,101 +1,104 @@
-# AI vs Architect — Inventory Reservation
+# IA vs Arquitecto — Reserva de Inventario
 
-An empirical comparison of two approaches to the same problem: an inventory reservation API under concurrent load.
+Una comparación empírica de dos enfoques para el mismo problema: una API de reserva de inventario bajo carga concurrente.
 
-**The question**: Does it matter how you model the domain, or is working code enough?
-
----
-
-## The Test
-
-1000 users simultaneously try to reserve 1 unit from a product with 1000 units in stock.
-Final stock must be exactly **0**. If not — the system lost reservations silently.
+**La pregunta**: ¿importa cómo modelás el dominio, o alcanza con que el código funcione?
 
 ---
 
-## Two Approaches
+## El experimento
 
-### `ai-default-approach` — What AI generates by default
+1000 usuarios intentan reservar 1 unidad de un producto con 1000 unidades en stock, simultáneamente.
+El stock final debe ser exactamente **0**. Si no — el sistema perdió reservas en silencio.
 
-Standard Spring Boot pattern taught in every tutorial:
+---
+
+## Dos enfoques
+
+### `ai-default-approach` — Lo que la IA genera por defecto
+
+El patrón estándar de Spring Boot que enseña cualquier tutorial:
 
 ```java
-// findById → check → setStock → save
+// findById → verificar → setStock → save
 Product product = repository.findById(id).orElseThrow();
 if (product.getStock() <= 0) throw new OutOfStockException();
 product.setStock(product.getStock() - 1);
 return repository.save(product);
 ```
 
-No locking. No domain model. Two requests reading `stock = 5` at the same millisecond
-will both decrement to 4 — and both return HTTP 200. **Silent data loss.**
+Sin locking. Sin modelo de dominio. Dos requests que leen `stock = 5` en el mismo milisegundo
+van a decrementar ambas a 4 — y ambas van a devolver HTTP 200. **Pérdida de datos silenciosa.**
 
-### `architect-approach` — Guided by DDD concepts
+### `architect-approach` — Guiado por conceptos DDD
 
-- `Stock` is an **immutable Value Object** — can't go negative, enforced at construction
-- `Producto` is an **Aggregate Root** — the only entry point to state changes
-- `@Version` (JPA Optimistic Locking) makes concurrent conflicts **visible**
-- Conflicts return **HTTP 409**, not 200 with wrong data
-- `ReservarStockUseCase` separates business logic from infrastructure
+- `Stock` es un **Objeto de Valor inmutable** — no puede ser negativo, validado en construcción
+- `Producto` es una **Raíz del Agregado** — único punto de entrada para los cambios de estado
+- `@Version` (Bloqueo Optimista de JPA) hace los conflictos concurrentes **visibles**
+- Los conflictos devuelven **HTTP 409**, no 200 con datos incorrectos
+- `ReservarStockUseCase` separa la lógica de negocio de la infraestructura
 
 ```
 domain/
-  Producto.java       ← Aggregate Root
-  Stock.java          ← Value Object (immutable, validated)
-  ProductoRepository  ← port (pure Java interface)
+  Producto.java            ← Raíz del Agregado
+  Stock.java               ← Objeto de Valor (inmutable, validado)
+  ProductoRepository.java  ← puerto (interfaz pura Java, sin Spring)
 application/
   ReservarStockUseCase.java
 infrastructure/
-  persistence/        ← JPA adapter
-  web/                ← controller + exception handler
+  persistence/             ← adaptador JPA
+  web/                     ← controlador + manejador de excepciones
 ```
 
 ---
 
-## Run It
+## Cómo ejecutarlo
 
 ```bash
 docker compose up -d --build
 
-# Naive — port 8080
-docker run --rm --network host grafana/k6 run \
-  -e BASE_URL=http://localhost:8090 - < load-tests/stress-test-naive.js
+# Enfoque naive — puerto 8090
+docker run --rm --network host \
+  -v $(pwd)/load-tests:/tests grafana/k6 run \
+  -e BASE_URL=http://localhost:8090 /tests/stress-test-naive.js
 
-# Architect — port 8081
-docker run --rm --network host grafana/k6 run \
-  -e BASE_URL=http://localhost:8091 - < load-tests/stress-test-architect.js
+# Enfoque arquitecto — puerto 8091
+docker run --rm --network host \
+  -v $(pwd)/load-tests:/tests grafana/k6 run \
+  -e BASE_URL=http://localhost:8091 /tests/stress-test-architect.js
 ```
 
-Check `GET /products/1` (naive) and `GET /productos/00000000-0000-0000-0000-000000000001` (architect) for final stock.
+Verificá el stock final en `GET /products/1` (naive) y haciendo un `POST /productos/00000000-0000-0000-0000-000000000001/reservar` (architect).
 
 ---
 
-## Key Insight
+## Resultados
 
-| | AI Default | DDD Architect |
+| | IA por defecto | Arquitecto DDD |
 |---|---|---|
-| Final stock under 1000 concurrent users | ≠ 0 (data loss) | = 0 |
-| HTTP 200 responses | 1000 (all look fine) | 1000 (correct ones only) |
-| HTTP 409 responses | 0 | visible (conflicts retried by client) |
-| Corruption mode | **silent** | **impossible** |
+| Stock final bajo 1000 usuarios concurrentes | ≠ 0 (pérdida de datos) | = 0 |
+| Respuestas HTTP 200 | 1000 (todas parecen bien) | 704 (solo las correctas) |
+| Respuestas HTTP 409 | 0 | visibles (conflictos reintentados por el cliente) |
+| Reservas perdidas en silencio | **98** | **0** |
+| Modo de corrupción | **silencioso** | **imposible** |
 
-The naive code compiles, passes unit tests, and works fine for a single user.
-The race condition only appears under concurrent load — exactly when it matters most.
+El código naive compila, pasa tests unitarios y funciona perfecto para un solo usuario.
+La condición de carrera solo aparece bajo carga concurrente — exactamente cuando más importa.
 
-A 409 is information. A 200 with wrong data is a lie.
+Un 409 es información. Un 200 con datos incorrectos es una mentira.
 
 ---
 
-## Honesty Note
+## Nota de honestidad
 
-Both implementations were generated by AI (GLM 5.2 via opencode) in **separate sessions**:
+Ambas implementaciones fueron generadas por IA (GLM 5.2 vía opencode) en **sesiones separadas**:
 
-- The naive session received only the business requirement — no architecture hints.
-- The architect session received the same requirement plus an explicit DDD design: which class is the Aggregate Root, what the Value Object must enforce, and how to handle conflicts.
+- La sesión naive recibió solo el requerimiento de negocio — sin hints de arquitectura.
+- La sesión arquitecto recibió el mismo requerimiento más un diseño DDD explícito: qué clase es la Raíz del Agregado, qué debe validar el Objeto de Valor, y cómo manejar los conflictos.
 
-The difference is not the AI's capability. It's **what you ask it to build** — and knowing what to ask requires understanding the domain model first.
+La diferencia no es la capacidad de la IA. Es **qué le pedís que construya** — y saber qué pedir requiere entender el modelo de dominio primero.
 
-The author has theoretical knowledge of DDD (Bounded Contexts, Aggregate Roots, Value Objects, Race Conditions) but is not a Java developer. The direction was human; the code was machine.
+El autor tiene conocimiento teórico de DDD (Contextos Delimitados, Raíces de Agregado, Objetos de Valor, Condiciones de Carrera) pero no es desarrollador Java. La dirección fue humana; el código fue de la máquina.
 
 ---
 
@@ -103,5 +106,5 @@ The author has theoretical knowledge of DDD (Bounded Contexts, Aggregate Roots, 
 
 - Java 21 + Spring Boot 3.x (Web + Data JPA)
 - PostgreSQL 16
-- k6 (Grafana) for load testing
+- k6 (Grafana) para pruebas de carga
 - Docker + Docker Compose
