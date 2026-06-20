@@ -1,45 +1,43 @@
 services:
 
-  # ── Naive approach ──────────────────────────────────────────────────────────
-  db-naive:
-    image: postgres:16
+  db-vibecoder:
+    image: postgres:16-alpine
     environment:
-      POSTGRES_DB: inventory
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: inventorydb
     volumes:
-      - pgdata-naive:/var/lib/postgresql/data
+      - pgdata-vibecoder:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d inventory"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
-      timeout: 5s
+      timeout: 3s
       retries: 10
 
-  app-naive:
-    build: ./ai-default-approach
+  app-vibecoder:
+    build: ./vibecoder-approach
     depends_on:
-      db-naive:
+      db-vibecoder:
         condition: service_healthy
     ports:
       - "8090:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db-naive:5432/inventory
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-vibecoder:5432/inventorydb
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
 
-  # ── Architect approach ───────────────────────────────────────────────────────
   db-architect:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: inventory
-      POSTGRES_USER: inventory
-      POSTGRES_PASSWORD: inventory
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: appdb
     volumes:
       - pgdata-architect:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
-      timeout: 5s
+      timeout: 3s
       retries: 10
 
   app-architect:
@@ -50,10 +48,10 @@ services:
     ports:
       - "8091:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db-architect:5432/inventory
-      SPRING_DATASOURCE_USERNAME: inventory
-      SPRING_DATASOURCE_PASSWORD: inventory
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db-architect:5432/appdb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
 
 volumes:
-  pgdata-naive:
+  pgdata-vibecoder:
   pgdata-architect:
